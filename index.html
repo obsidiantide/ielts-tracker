@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IELTS Трекер</title>
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="IELTS">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f4f5f7;--card:#fff;--text:#0f172a;--muted:#64748b;--line:#e5e7eb;--soft:#f1f5f9;
+  --L:#2563eb;--R:#059669;--W:#d97706;--S:#db2777;--ok:#16a34a;--bad:#dc2626;
+  --radius:16px;--shadow:0 1px 2px rgba(15,23,42,.05),0 4px 16px rgba(15,23,42,.04);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0b1020;--card:#141a2e;--text:#e5e7eb;--muted:#94a3b8;--line:#232b45;--soft:#1b2238;
+  --L:#60a5fa;--R:#34d399;--W:#fbbf24;--S:#f472b6;--shadow:none}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:680px;margin:0 auto;padding:12px 14px calc(96px + env(safe-area-inset-bottom))}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 0 8px}
+.datebar{display:flex;align-items:center;gap:8px}
+.datebar .d{flex:1;text-align:center}
+.datebar .d b{display:block;font-size:17px}
+.datebar .d small{color:var(--muted)}
+.iconbtn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:18px;display:grid;place-items:center}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 10px;font-size:13px}
+.progress{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin-top:10px}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--L),var(--R),var(--W),var(--S));transition:width .3s}
+.sub{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-top:6px}
+
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line);margin:12px 0;overflow:hidden}
+.card-h{display:flex;align-items:center;gap:10px;padding:14px;cursor:pointer;user-select:none}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.card-h h3{margin:0;font-size:16px;flex:1}
+.card-h .meta{color:var(--muted);font-size:13px}
+.badge{font-size:12px;padding:3px 8px;border-radius:99px;background:var(--soft);color:var(--muted);font-weight:600}
+.badge.done{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.card-b{padding:0 14px 14px;border-top:1px solid var(--line)}
+.card.closed .card-b{display:none}
+
+.step{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.step:last-of-type{border-bottom:none}
+.chk{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);flex:none;display:grid;place-items:center;background:transparent;color:#fff;font-size:15px;padding:0}
+.chk.on{background:var(--c);border-color:var(--c)}
+.step .t{flex:1}
+.step .t.on{color:var(--muted);text-decoration:line-through}
+.step .min{color:var(--muted);font-size:13px;white-space:nowrap}
+.play{border:1px solid var(--line);background:var(--soft);border-radius:10px;width:34px;height:34px;padding:0;font-size:13px}
+
+.field{margin-top:12px}
+.field>label{display:block;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,input[type=number],input[type=text],input[type=date],textarea{border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:9px 10px;min-width:0}
+input[type=number]{width:76px}
+textarea{width:100%;min-height:64px;resize:vertical}
+input[type=text]{width:100%}
+.band{font-weight:700;padding:6px 10px;border-radius:10px;background:var(--soft)}
+.band.good{color:var(--ok)}
+.band.mid{color:var(--W)}
+.band.low{color:var(--bad)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:flex;align-items:center;border:1px solid var(--line);border-radius:99px;background:var(--card);overflow:hidden;font-size:13px}
+.chip span{padding:6px 4px 6px 10px}
+.chip b{min-width:22px;text-align:center;padding:6px 2px;color:var(--c)}
+.chip button{border:none;background:transparent;padding:6px 9px;color:var(--muted);font-size:15px;line-height:1}
+.chip button.plus{color:var(--c);font-weight:700}
+.chip.has{border-color:var(--c)}
+
+.tips{margin-top:12px;font-size:13px;color:var(--muted);background:var(--soft);border-radius:12px;padding:10px 12px}
+.tips summary{cursor:pointer;font-weight:600;color:var(--text)}
+.tips ul{margin:8px 0 0;padding-left:18px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:none;background:var(--card);padding:7px 12px}
+.seg button.on{background:var(--W);color:#fff;font-weight:600}
+
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav.tabs button{flex:1;max-width:170px;border:none;background:transparent;padding:6px 0;color:var(--muted);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button i{font-style:normal;font-size:20px}
+nav.tabs button.on{color:var(--text);font-weight:600}
+
+body.has-timer .wrap{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
+.timer{position:fixed;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:11;max-width:656px;margin:0 auto;background:var(--text);color:var(--bg);border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.timer .tt{flex:1;min-width:0}
+.timer .tt small{display:block;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.timer .tt b{font-size:22px;font-variant-numeric:tabular-nums}
+.timer button{border:none;border-radius:10px;padding:8px 12px;background:color-mix(in srgb,var(--bg) 18%,transparent);color:var(--bg);font-weight:600}
+.timer.end{background:var(--ok);color:#fff}
+.timer.end button{color:#fff;background:rgba(255,255,255,.2)}
+
+.grid4{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:520px){.grid4{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat small{color:var(--muted);font-size:12px}
+.stat b{display:block;font-size:22px;margin-top:2px}
+h2.sec{font-size:15px;margin:22px 0 8px;color:var(--muted);font-weight:600}
+.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:3px}
+.heat i{aspect-ratio:1;border-radius:4px;background:var(--soft);display:block}
+.heat i.t{outline:2px solid var(--text);outline-offset:-1px}
+.legend{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--muted);margin-top:8px;justify-content:flex-end}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.bars .b{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}
+.bars .b span{width:46%;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars .b div{flex:1;height:10px;background:var(--soft);border-radius:99px;overflow:hidden}
+.bars .b div i{display:block;height:100%;border-radius:99px}
+.bars .b em{font-style:normal;width:28px;text-align:right;color:var(--muted)}
+.chart svg{width:100%;height:auto;display:block}
+.empty{color:var(--muted);font-size:13px;padding:8px 0}
+
+.book{margin-bottom:10px}
+.book h4{margin:0 0 8px;font-size:15px}
+.tests{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tcell{border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center;font-size:12px;background:var(--card)}
+.tcell b{display:block;font-size:13px;margin-bottom:4px}
+.mini{display:flex;justify-content:center;gap:3px;margin-top:4px;flex-wrap:wrap}
+.mini span{font-size:11px;padding:2px 5px;border-radius:6px;background:var(--soft);color:var(--muted)}
+.mini span.L{background:var(--L);color:#fff}
+.mini span.R{background:var(--R);color:#fff}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;font-weight:600}
+.btn.pri{background:var(--text);color:var(--bg);border-color:var(--text)}
+.btn.danger{color:var(--bad)}
+.list{display:flex;flex-direction:column;gap:8px}
+.hist{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.hist .p{width:44px;font-weight:700;text-align:right}
+.hist .x{flex:1;font-size:13px;color:var(--muted)}
+.hist .x b{color:var(--text);font-size:14px}
+.toast{position:fixed;bottom:calc(150px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:99px;font-size:13px;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="timer"></div>
+<nav class="tabs" id="tabs">
+  <button data-tab="today"><i>✅</i>Сегодня</button>
+  <button data-tab="progress"><i>📈</i>Прогресс</button>
+  <button data-tab="tests"><i>📚</i>Тесты</button>
+  <button data-tab="history"><i>🗓️</i>История</button>
+  <button data-tab="settings"><i>⚙️</i>Ещё</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===================== ДАННЫЕ ПЛАНА ===================== */
+const SECTIONS = {
+  listening:{name:'Listening',color:'var(--L)',min:40,
+    steps:[{id:'l1',t:'Полный Listening Test',m:30},{id:'l2',t:'Анализ неправильных ответов',m:10}],
+    errors:[['hear','Не расслышал'],['syn','Синоним'],['focus','Отвлёкся'],['spell','Написание']],
+    tips:['Cambridge IELTS 16–19.','Разбирай каждую ошибку: не расслышал слово, не понял синоним, отвлёкся или неправильно написал ответ.','Цель — стабильно 8.0 (35+ из 40).']},
+  reading:{name:'Reading',color:'var(--R)',min:35,
+    steps:[{id:'r1',t:'Один Reading Passage на время',m:20},{id:'r2',t:'Проверка и анализ ошибок',m:15}],
+    errors:[['head','Matching Headings'],['tfng','True/False/Not Given'],['info','Matching Information'],['para','Синонимы / перефраз'],['other','Другое']],
+    tips:['Особое внимание: Matching Headings, T/F/NG, Matching Information, синонимы и перефразирование.','Не просто смотри правильный ответ — найди конкретное предложение в тексте, которое его подтверждает.','Цель — 32–34 из 40.']},
+  writing:{name:'Writing',color:'var(--W)',min:70,
+    task2:[{id:'w1',t:'Написать полноценное эссе',m:40},{id:'w2',t:'Проверить грамматику, структуру, аргументы, лексику',m:20},{id:'w3',t:'Переписать самый слабый абзац',m:10}],
+    task1:[{id:'w1',t:'Написать полноценный ответ',m:20},{id:'w2',t:'Проверить Overview, сравнения, основные тенденции',m:20},{id:'w3',t:'Разобрать ошибки и улучшить ответ',m:20},{id:'w4',t:'Идеи и структура для Task 2',m:10}],
+    tips:['Самый важный блок.','Не заучивай готовые эссе — работай над собственными текстами.','Task 2 — минимум 250 слов, Task 1 — минимум 150.']},
+  speaking:{name:'Speaking',color:'var(--S)',min:25,
+    steps:[{id:'s1',t:'Part 1',m:5},{id:'s2',t:'Part 2 (подготовка + ответ)',m:10},{id:'s3',t:'Part 3',m:10},{id:'s4',t:'Прослушать запись и отметить ошибки',m:0}],
+    errors:[['pause','Долгие паузы'],['rep','Повторы слов'],['gram','Грамматика'],['unnat','Неестественные фразы'],['short','Неразвитые ответы']],
+    tips:['Каждый день записывай себя на диктофон.','Говори естественно, не используй сложные слова ради сложных слов.']}
+};
+const ORDER=['listening','reading','writing','speaking'];
+const BOOKS=[16,17,18,19];
+const TOTAL_MIN=170;
+
+/* ===================== ХРАНИЛИЩЕ ===================== */
+const KEY='ielts-tracker-v1';
+let S=load();
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.days)return s}catch(e){}
+  return {start:dkey(new Date()),days:{},open:{},timer:null};
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* ===================== ДАТЫ ===================== */
+function dkey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function pdate(k){const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)}
+function addDays(k,n){const d=pdate(k);d.setDate(d.getDate()+n);return dkey(d)}
+function diffDays(a,b){return Math.round((pdate(b)-pdate(a))/864e5)}
+const TODAY=()=>dkey(new Date());
+const MONTHS=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+const WD=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+function human(k){const d=pdate(k);return WD[d.getDay()]+', '+d.getDate()+' '+MONTHS[d.getMonth()]}
+
+/* ===================== ЛОГИКА ДНЯ ===================== */
+let cur=TODAY(), tab='today';
+function day(k,create){
+  if(!S.days[k]){ if(!create) return null; S.days[k]={steps:{},listening:{err:{}},reading:{err:{},total:13},writing:{},speaking:{err:{}}}; }
+  return S.days[k];
+}
+function dayNum(k){return diffDays(S.start,k)+1}
+function wTask(k){const d=day(k);if(d&&d.writing.task)return d.writing.task;const n=dayNum(k);return (((n-1)%2)+2)%2===0?2:1}
+function stepsOf(sec,k){return sec==='writing'?SECTIONS.writing[wTask(k)===2?'task2':'task1']:SECTIONS[sec].steps}
+function allSteps(k){return ORDER.flatMap(s=>stepsOf(s,k).map(x=>({...x,sec:s})))}
+function pct(k){const d=day(k);if(!d)return 0;const st=allSteps(k);const done=st.filter(x=>d.steps[x.sec+':'+x.id]).length;return done/st.length}
+function minsDone(k){const d=day(k);if(!d)return 0;return allSteps(k).reduce((a,x)=>a+(d.steps[x.sec+':'+x.id]?x.m:0),0)}
+function secDone(k,sec){const d=day(k);if(!d)return 0;return stepsOf(sec,k).filter(x=>d.steps[sec+':'+x.id]).length}
+
+/* ===================== БАНДЫ ===================== */
+function lBand(n){if(n==null||n==='')return null;n=+n;const t=[[39,9],[37,8.5],[35,8],[32,7.5],[30,7],[26,6.5],[23,6],[18,5.5],[16,5],[13,4.5],[10,4],[0,3.5]];for(const [s,b] of t)if(n>=s)return b}
+function rBand(n){if(n==null||n==='')return null;n=+n;const t=[[39,9],[37,8.5],[35,8],[33,7.5],[30,7],[27,6.5],[23,6],[19,5.5],[15,5],[13,4.5],[10,4],[0,3.5]];for(const [s,b] of t)if(n>=s)return b}
+function bandCls(b,goal){return b==null?'':b>=goal?'good':b>=goal-.5?'mid':'low'}
+function rProj(r){if(r.score==null||r.score===''||!r.total)return null;return Math.round(+r.score/+r.total*40)}
+
+/* ===================== РЕНДЕР ===================== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function render(){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  const v={today:vToday,progress:vProgress,tests:vTests,history:vHistory,settings:vSettings}[tab]();
+  $('#app').innerHTML=v;
+  renderTimer();
+}
+
+function vToday(){
+  const k=cur,d=day(k)||{steps:{},listening:{err:{}},reading:{err:{},total:13},writing:{},speaking:{err:{}}};
+  const p=pct(k),n=dayNum(k),isToday=k===TODAY();
+  let h=`<header class="top"><div class="datebar">
+    <button class="iconbtn" data-a="prev">‹</button>
+    <div class="d"><b>${isToday?'Сегодня':human(k)}</b><small>${isToday?human(k)+' · ':''}День ${n>0?n:'—'} · Writing Task ${wTask(k)}</small></div>
+    <button class="iconbtn" data-a="next">›</button></div>
+    <div class="progress"><i style="width:${Math.round(p*100)}%"></i></div>
+    <div class="sub"><span>${Math.round(p*100)}% выполнено</span><span>${minsDone(k)} / ${TOTAL_MIN} мин</span></div>
+    ${!isToday?`<div style="text-align:center;margin-top:8px"><button class="pill" data-a="today">↩ Вернуться к сегодня</button></div>`:''}
+  </header>`;
+  for(const sec of ORDER){
+    const S_=SECTIONS[sec],steps=stepsOf(sec,k),done=secDone(k,sec),open=S.open[sec]!==false;
+    const mins=steps.reduce((a,x)=>a+x.m,0);
+    h+=`<div class="card ${open?'':'closed'}" style="--c:${S_.color}">
+      <div class="card-h" data-a="toggle" data-sec="${sec}">
+        <span class="dot" style="background:${S_.color}"></span>
+        <h3>${S_.name}${sec==='writing'?` · Task ${wTask(k)}`:''}</h3>
+        <span class="meta">${mins} мин</span>
+        <span class="badge ${done===steps.length?'done':''}">${done===steps.length?'✓ ':''}${done}/${steps.length}</span>
+      </div><div class="card-b">`;
+    if(sec==='writing'){
+      const t=wTask(k);
+      h+=`<div class="field" style="margin-top:12px"><div class="seg">
+        <button class="${t===1?'on':''}" data-a="wtask" data-v="1">Task 1</button>
+        <button class="${t===2?'on':''}" data-a="wtask" data-v="2">Task 2</button></div>
+        <span style="font-size:12px;color:var(--muted);margin-left:8px">чередуется автоматически</span></div>`;
+    }
+    for(const s of steps){
+      const on=!!d.steps[sec+':'+s.id];
+      h+=`<div class="step"><button class="chk ${on?'on':''}" data-a="step" data-sec="${sec}" data-id="${s.id}">${on?'✓':''}</button>
+        <div class="t ${on?'on':''}" data-a="step" data-sec="${sec}" data-id="${s.id}">${s.t}</div>
+        ${s.m?`<span class="min">${s.m} мин</span><button class="play" data-a="timer" data-sec="${sec}" data-id="${s.id}" title="Таймер">▶</button>`:''}</div>`;
+    }
+    h+=fields(sec,k,d);
+    h+=`<details class="tips"><summary>Как делать</summary><ul>${S_.tips.map(t=>`<li>${t}</li>`).join('')}</ul></details>`;
+    h+=`</div></div>`;
+  }
+  return h;
+}
+
+function testSel(sec,o,withP){
+  const b=o.book||'',t=o.test||'',p=o.passage||'';
+  const nb=nextTest(sec);
+  return `<div class="row">
+    <select data-f="${sec}.book"><option value="">Книга</option>${BOOKS.map(x=>`<option ${+b===x?'selected':''} value="${x}">Cambridge ${x}</option>`).join('')}</select>
+    <select data-f="${sec}.test"><option value="">Тест</option>${[1,2,3,4].map(x=>`<option ${+t===x?'selected':''} value="${x}">Test ${x}</option>`).join('')}</select>
+    ${withP?`<select data-f="${sec}.passage"><option value="">Passage</option>${[1,2,3].map(x=>`<option ${+p===x?'selected':''} value="${x}">P${x}</option>`).join('')}</select>`:''}
+    ${!b&&nb?`<button class="pill" data-a="suggest" data-sec="${sec}" data-v='${JSON.stringify(nb)}'>→ ${nb.book}/T${nb.test}${nb.passage?'/P'+nb.passage:''}</button>`:''}
+  </div>`;
+}
+function chips(sec,errs,o){
+  return `<div class="chips">${errs.map(([id,lab])=>{const c=(o.err||{})[id]||0;
+    return `<div class="chip ${c?'has':''}"><span>${lab}</span><b>${c||''}</b>${c?`<button data-a="err" data-sec="${sec}" data-id="${id}" data-v="-1">−</button>`:''}<button class="plus" data-a="err" data-sec="${sec}" data-id="${id}" data-v="1">+</button></div>`}).join('')}</div>`;
+}
+function fields(sec,k,d){
+  const o=d[sec]||{};let h='';
+  if(sec==='listening'){
+    const b=lBand(o.score);
+    h+=`<div class="field"><label>Тест</label>${testSel(sec,o)}</div>
+    <div class="field"><label>Результат</label><div class="row"><input type="number" inputmode="numeric" min="0" max="40" data-f="listening.score" value="${o.score??''}" placeholder="0"> <span>/ 40</span>
+    ${b!=null?`<span class="band ${bandCls(b,8)}">Band ${b.toFixed(1)}</span>`:''}</div></div>
+    <div class="field"><label>Причины ошибок</label>${chips(sec,SECTIONS.listening.errors,o)}</div>`;
+  }
+  if(sec==='reading'){
+    const pr=rProj(o);
+    h+=`<div class="field"><label>Passage</label>${testSel(sec,o,true)}</div>
+    <div class="field"><label>Результат</label><div class="row"><input type="number" inputmode="numeric" min="0" data-f="reading.score" value="${o.score??''}" placeholder="0"> <span>из</span>
+    <input type="number" inputmode="numeric" min="1" data-f="reading.total" value="${o.total??13}">
+    ${pr!=null?`<span class="band ${pr>=32?'good':pr>=29?'mid':'low'}">≈ ${pr}/40</span>`:''}</div></div>
+    <div class="field"><label>Где ошибся</label>${chips(sec,SECTIONS.reading.errors,o)}</div>`;
+  }
+  if(sec==='writing'){
+    const t=wTask(k),min=t===2?250:150,w=+o.words||0;
+    h+=`<div class="field"><label>Тема</label><input type="text" data-f="writing.topic" value="${esc(o.topic)}" placeholder="${t===2?'Например: Remote work…':'Например: Bar chart — energy use'}"></div>
+    <div class="field"><label>Слов / самооценка</label><div class="row"><input type="number" inputmode="numeric" data-f="writing.words" value="${o.words??''}" placeholder="0">
+    ${w?`<span class="band ${w>=min?'good':'low'}">${w>=min?'✓':'мало'} (мин. ${min})</span>`:''}
+    <select data-f="writing.band"><option value="">Band</option>${[5,5.5,6,6.5,7,7.5,8,8.5,9].map(x=>`<option ${+o.band===x?'selected':''} value="${x}">${x.toFixed(1)}</option>`).join('')}</select></div></div>`;
+  }
+  if(sec==='speaking'){
+    h+=`<div class="field"><label>Тема Part 2</label><input type="text" data-f="speaking.topic" value="${esc(o.topic)}" placeholder="Describe a…"></div>
+    <div class="field"><label>Что заметил в записи</label>${chips(sec,SECTIONS.speaking.errors,o)}</div>`;
+  }
+  h+=`<div class="field"><label>Заметки</label><textarea data-f="${sec}.notes" placeholder="${sec==='writing'?'Что улучшить в следующий раз…':'Новые слова, выводы…'}">${esc(o.notes)}</textarea></div>`;
+  return h;
+}
+
+/* ===== Следующий непройденный тест ===== */
+function doneTests(){
+  const L={},R={};
+  for(const [k,d] of Object.entries(S.days)){
+    const l=d.listening||{},r=d.reading||{};
+    if(l.book&&l.test){L[l.book+'-'+l.test]={k,score:l.score}}
+    if(r.book&&r.test&&r.passage){R[r.book+'-'+r.test+'-'+r.passage]={k,score:r.score,total:r.total}}
+  }
+  return {L,R};
+}
+function nextTest(sec){
+  const {L,R}=doneTests();
+  for(const b of BOOKS)for(let t=1;t<=4;t++){
+    if(sec==='listening'&&!L[b+'-'+t])return {book:b,test:t};
+    if(sec==='reading')for(let p=1;p<=3;p++)if(!R[b+'-'+t+'-'+p])return {book:b,test:t,passage:p};
+  }
+  return null;
+}
+
+/* ===================== ПРОГРЕСС ===================== */
+function streak(){
+  let k=TODAY(),n=0;
+  if(pct(k)<1)k=addDays(k,-1);
+  while(pct(k)>=1){n++;k=addDays(k,-1)}
+  return n;
+}
+function vProgress(){
+  const keys=Object.keys(S.days).sort();
+  const active=keys.filter(k=>pct(k)>0);
+  const full=keys.filter(k=>pct(k)>=1);
+  const totalMin=keys.reduce((a,k)=>a+minsDone(k),0);
+  const ls=keys.map(k=>({k,v:S.days[k].listening.score})).filter(x=>x.v!==''&&x.v!=null);
+  const rs=keys.map(k=>({k,v:rProj(S.days[k].reading)})).filter(x=>x.v!=null);
+  const avg=a=>a.length?a.reduce((s,x)=>s+ +x.v,0)/a.length:null;
+  const l5=avg(ls.slice(-5)),r5=avg(rs.slice(-5));
+  let h=`<header class="top"><b style="font-size:20px">Прогресс</b></header>
+  <div class="grid4">
+    <div class="stat"><small>Серия полных дней</small><b>🔥 ${streak()}</b></div>
+    <div class="stat"><small>Дней занятий</small><b>${active.length}</b></div>
+    <div class="stat"><small>Listening (посл. 5)</small><b class="${bandCls(l5!=null?lBand(Math.round(l5)):null,8)}">${l5!=null?lBand(Math.round(l5)).toFixed(1):'—'}</b></div>
+    <div class="stat"><small>Reading ≈/40 (посл. 5)</small><b>${r5!=null?Math.round(r5):'—'}</b></div>
+  </div>
+  <div class="grid4" style="margin-top:8px">
+    <div class="stat"><small>Полностью выполнено</small><b>${full.length} дн.</b></div>
+    <div class="stat"><small>Всего часов</small><b>${(totalMin/60).toFixed(1)}</b></div>
+    <div class="stat"><small>Эссе Task 2</small><b>${keys.filter(k=>wTask(k)===2&&S.days[k].steps['writing:w1']).length}</b></div>
+    <div class="stat"><small>Ответы Task 1</small><b>${keys.filter(k=>wTask(k)===1&&S.days[k].steps['writing:w1']).length}</b></div>
+  </div>`;
+  // heatmap 16 weeks
+  const weeks=16,today=TODAY();const td=pdate(today);const dow=(td.getDay()+6)%7;
+  const startK=addDays(today,-(weeks-1)*7-dow);
+  let cells='';
+  for(let i=0;i<weeks*7;i++){const k=addDays(startK,i);const p=pct(k);
+    const bg=k>today?'transparent':p>=1?'var(--ok)':p>=.5?'color-mix(in srgb,var(--ok) 55%,transparent)':p>0?'color-mix(in srgb,var(--ok) 25%,transparent)':'';
+    cells+=`<i class="${k===today?'t':''}" ${bg?`style="background:${bg}"`:''} title="${k}: ${Math.round(p*100)}%" data-a="goto" data-k="${k}"></i>`}
+  h+=`<h2 class="sec">Календарь (нажми на день)</h2><div class="card" style="padding:12px"><div class="heat">${cells}</div>
+  <div class="legend">0%<i style="background:var(--soft)"></i><i style="background:color-mix(in srgb,var(--ok) 25%,transparent)"></i><i style="background:color-mix(in srgb,var(--ok) 55%,transparent)"></i><i style="background:var(--ok)"></i>100%</div></div>`;
+  // section completion last 7 / 30
+  h+=`<h2 class="sec">Выполнение блоков за 30 дней</h2><div class="card bars" style="padding:12px">`;
+  for(const sec of ORDER){let done=0,all=0;for(let i=0;i<30;i++){const k=addDays(today,-i);if(k<S.start)break;all++;if(secDone(k,sec)===stepsOf(sec,k).length)done++}
+    h+=`<div class="b"><span>${SECTIONS[sec].name}</span><div><i style="width:${all?done/all*100:0}%;background:${SECTIONS[sec].color}"></i></div><em>${done}/${all}</em></div>`}
+  h+=`</div>`;
+  h+=`<h2 class="sec">Listening — правильных из 40 (цель 35+ = 8.0)</h2><div class="card chart" style="padding:12px">${lineChart(ls.slice(-20),40,[35],'var(--L)')}</div>`;
+  h+=`<h2 class="sec">Reading — пересчёт на 40 (цель 32–34)</h2><div class="card chart" style="padding:12px">${lineChart(rs.slice(-20),40,[32,34],'var(--R)')}</div>`;
+  for(const sec of ['listening','reading','speaking']){
+    const tot={};for(const k of keys){if(diffDays(k,today)>30)continue;const e=(S.days[k][sec]||{}).err||{};for(const [id,c] of Object.entries(e))tot[id]=(tot[id]||0)+c}
+    const mx=Math.max(1,...Object.values(tot));
+    h+=`<h2 class="sec">${SECTIONS[sec].name} — ошибки за 30 дней</h2><div class="card bars" style="padding:12px">`;
+    if(!Object.values(tot).some(Boolean))h+=`<div class="empty">Пока нет отмеченных ошибок</div>`;
+    else for(const [id,lab] of SECTIONS[sec].errors.slice().sort((a,b)=>(tot[b[0]]||0)-(tot[a[0]]||0)))h+=`<div class="b"><span>${lab}</span><div><i style="width:${(tot[id]||0)/mx*100}%;background:${SECTIONS[sec].color}"></i></div><em>${tot[id]||0}</em></div>`;
+    h+=`</div>`;
+  }
+  return h;
+}
+function lineChart(pts,max,targets,color){
+  if(pts.length<1)return `<div class="empty">Внеси результат хотя бы одного теста</div>`;
+  const W=600,H=200,pl=28,pr=10,pt=10,pb=22,minV=Math.max(0,Math.min(...pts.map(p=>+p.v),...targets)-6);
+  const x=i=>pl+(pts.length===1?(W-pl-pr)/2:i*(W-pl-pr)/(pts.length-1));
+  const y=v=>pt+(1-(v-minV)/(max-minV))*(H-pt-pb);
+  let g='';
+  for(let v=Math.ceil(minV/5)*5;v<=max;v+=5)g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${v}</text>`;
+  if(targets.length===2)g+=`<rect x="${pl}" width="${W-pl-pr}" y="${y(targets[1])}" height="${y(targets[0])-y(targets[1])}" fill="var(--ok)" opacity=".12"/>`;
+  else g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(targets[0])}" y2="${y(targets[0])}" stroke="var(--ok)" stroke-dasharray="5 4"/>`;
+  const path=pts.map((p,i)=>(i?'L':'M')+x(i)+' '+y(+p.v)).join(' ');
+  g+=`<path d="${path}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  pts.forEach((p,i)=>{g+=`<circle cx="${x(i)}" cy="${y(+p.v)}" r="4" fill="${color}"/>`;if(pts.length<=10||i===pts.length-1)g+=`<text x="${x(i)}" y="${y(+p.v)-8}" text-anchor="middle" font-size="11" fill="var(--text)">${p.v}</text>`});
+  const f=pts[0].k,l=pts[pts.length-1].k;
+  g+=`<text x="${pl}" y="${H-4}" font-size="11" fill="var(--muted)">${pdate(f).getDate()} ${MONTHS[pdate(f).getMonth()]}</text><text x="${W-pr}" y="${H-4}" text-anchor="end" font-size="11" fill="var(--muted)">${pdate(l).getDate()} ${MONTHS[pdate(l).getMonth()]}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
+}
+
+/* ===================== ТЕСТЫ CAMBRIDGE ===================== */
+function vTests(){
+  const {L,R}=doneTests();
+  const lc=Object.keys(L).length,rc=Object.keys(R).length;
+  let h=`<header class="top"><b style="font-size:20px">Cambridge IELTS 16–19</b>
+  <div class="sub"><span>Listening: ${lc}/16 тестов</span><span>Reading: ${rc}/48 passages</span></div>
+  <div class="progress"><i style="width:${(lc+rc)/64*100}%"></i></div></header>
+  <p style="color:var(--muted);font-size:13px;margin:4px 0 10px">Отмечается автоматически, когда выбираешь книгу и тест в разделе «Сегодня». <span class="mini" style="display:inline-flex"><span class="L">L</span><span class="R">P1</span></span> — пройдено.</p>`;
+  for(const b of BOOKS){
+    h+=`<div class="card book" style="padding:12px"><h4>Cambridge ${b}</h4><div class="tests">`;
+    for(let t=1;t<=4;t++){
+      const l=L[b+'-'+t];
+      h+=`<div class="tcell"><b>Test ${t}</b>
+        <div class="mini"><span class="${l?'L':''}" ${l?`data-a="goto" data-k="${l.k}"`:''}>L${l&&l.score!=null&&l.score!==''?' '+l.score:''}</span></div>
+        <div class="mini">${[1,2,3].map(p=>{const r=R[b+'-'+t+'-'+p];return `<span class="${r?'R':''}" ${r?`data-a="goto" data-k="${r.k}"`:''}>P${p}</span>`}).join('')}</div></div>`;
+    }
+    h+=`</div></div>`;
+  }
+  return h;
+}
+
+/* ===================== ИСТОРИЯ ===================== */
+function vHistory(){
+  const keys=Object.keys(S.days).filter(k=>pct(k)>0||hasData(k)).sort().reverse();
+  let h=`<header class="top"><b style="font-size:20px">История</b></header>`;
+  if(!keys.length)return h+`<div class="empty">Пока пусто — отметь что-нибудь во вкладке «Сегодня».</div>`;
+  h+=`<div class="list">`;
+  for(const k of keys){const d=S.days[k],p=pct(k);
+    const parts=ORDER.map(s=>`<span style="color:${secDone(k,s)===stepsOf(s,k).length?SECTIONS[s].color:'var(--muted)'}">${SECTIONS[s].name[0]}</span>`).join(' ');
+    const l=d.listening.score,r=rProj(d.reading);
+    h+=`<div class="hist" data-a="goto" data-k="${k}"><div class="x"><b>${human(k)}</b> · день ${dayNum(k)}<br>${parts} ${l!=null&&l!==''?` · L ${l}/40`:''}${r!=null?` · R ≈${r}/40`:''}${d.writing.words?` · W${wTask(k)} ${d.writing.words} сл.`:''}</div>
+    <div class="p" style="color:${p>=1?'var(--ok)':'var(--muted)'}">${Math.round(p*100)}%</div></div>`}
+  return h+`</div>`;
+}
+function hasData(k){const d=S.days[k];return ['listening','reading','writing','speaking'].some(s=>{const o=d[s]||{};return o.score||o.notes||o.topic||o.words||Object.values(o.err||{}).some(Boolean)})}
+
+/* ===================== НАСТРОЙКИ ===================== */
+function vSettings(){
+  return `<header class="top"><b style="font-size:20px">Настройки</b></header>
+  <div class="card" style="padding:14px">
+    <div class="field" style="margin-top:0"><label>Дата начала плана (день 1 = Writing Task 2)</label>
+    <input type="date" data-f="start" value="${S.start}"></div>
+    <p style="color:var(--muted);font-size:13px">От этой даты считается номер дня и чередование Task 1 / Task 2. В любой день можно переключить вручную.</p>
+  </div>
+  <div class="card" style="padding:14px">
+    <b>Резервная копия</b>
+    <p style="color:var(--muted);font-size:13px;margin:6px 0 12px">Данные хранятся в этом браузере. Чтобы перенести на другое устройство или не потерять — скачай файл и загрузи его там.</p>
+    <div class="row"><button class="btn pri" data-a="export">⬇ Скачать</button>
+    <label class="btn" style="display:inline-block">⬆ Загрузить<input type="file" accept=".json" id="imp" hidden></label></div>
+  </div>
+  <div class="card" style="padding:14px">
+    <b>Установить как приложение</b>
+    <p style="color:var(--muted);font-size:13px;margin:6px 0 0">iPhone: Safari → «Поделиться» → «На экран Домой». Android: Chrome → ⋮ → «Добавить на главный экран». Работает и без интернета.</p>
+  </div>
+  <div class="card" style="padding:14px"><button class="btn danger" data-a="reset">Удалить все данные</button></div>`;
+}
+
+/* ===================== ТАЙМЕР ===================== */
+let tick=null,beeped=false;
+function startTimer(sec,id){
+  const s=stepsOf(sec,cur).find(x=>x.id===id);
+  S.timer={sec,id,k:cur,label:SECTIONS[sec].name+' · '+s.t,end:Date.now()+s.m*60e3,paused:null};beeped=false;save();renderTimer();
+  try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}
+}
+function renderTimer(){
+  const T=S.timer,el=$('#timer');clearInterval(tick);document.body.classList.toggle('has-timer',!!T);
+  if(!T){el.innerHTML='';return}
+  const draw=()=>{
+    const left=T.paused!=null?T.paused:T.end-Date.now();
+    const end=left<=0;
+    const a=Math.max(0,Math.ceil(left/1000)),mm=Math.floor(a/60),ss=String(a%60).padStart(2,'0');
+    el.innerHTML=`<div class="timer ${end?'end':''}"><div class="tt"><small>${esc(T.label)}</small><b>${end?'Время вышло!':mm+':'+ss}</b></div>
+      ${end?`<button data-a="tdone">✓ Готово</button>`:`<button data-a="tpause">${T.paused!=null?'▶':'❚❚'}</button>`}<button data-a="tstop">✕</button></div>`;
+    if(end&&!beeped){beeped=true;alarm();clearInterval(tick)}
+  };
+  draw();tick=setInterval(draw,1000);
+}
+function alarm(){
+  try{navigator.vibrate&&navigator.vibrate([300,150,300,150,300])}catch(e){}
+  try{const c=new (window.AudioContext||window.webkitAudioContext)();[0,.35,.7].forEach(t=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.25,c.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+t+.3);o.start(c.currentTime+t);o.stop(c.currentTime+t+.3)})}catch(e){}
+  try{if(Notification.permission==='granted')new Notification('IELTS — время вышло',{body:S.timer.label})}catch(e){}
+}
+
+/* ===================== СОБЫТИЯ ===================== */
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1600)}
+document.addEventListener('click',e=>{
+  const tb=e.target.closest('[data-tab]');if(tb){tab=tb.dataset.tab;if(tab==='today'&&cur!==TODAY()){} render();scrollTo(0,0);return}
+  const el=e.target.closest('[data-a]');if(!el)return;
+  const a=el.dataset.a,sec=el.dataset.sec,id=el.dataset.id;
+  if(a==='prev'){cur=addDays(cur,-1)}
+  else if(a==='next'){cur=addDays(cur,1)}
+  else if(a==='today'){cur=TODAY()}
+  else if(a==='goto'){cur=el.dataset.k;tab='today';scrollTo(0,0)}
+  else if(a==='toggle'){S.open[sec]=S.open[sec]===false;save()}
+  else if(a==='step'){const d=day(cur,true),key=sec+':'+id;d.steps[key]=!d.steps[key];save();
+    if(pct(cur)>=1)toast('🎉 День выполнен полностью!');else if(secDone(cur,sec)===stepsOf(sec,cur).length&&d.steps[key])toast('✓ '+SECTIONS[sec].name+' готов')}
+  else if(a==='wtask'){const d=day(cur,true);const v=+el.dataset.v;const auto=(((dayNum(cur)-1)%2)+2)%2===0?2:1;d.writing.task=v===auto?undefined:v;
+    for(const kk of Object.keys(d.steps))if(kk.startsWith('writing:'))delete d.steps[kk];save()}
+  else if(a==='err'){const d=day(cur,true);const o=d[sec];o.err=o.err||{};o.err[id]=Math.max(0,(o.err[id]||0)+ +el.dataset.v);save()}
+  else if(a==='suggest'){const d=day(cur,true);Object.assign(d[sec],JSON.parse(el.dataset.v));save()}
+  else if(a==='timer'){startTimer(sec,id);return}
+  else if(a==='tpause'){const T=S.timer;if(T.paused!=null){T.end=Date.now()+T.paused;T.paused=null}else T.paused=T.end-Date.now();save();renderTimer();return}
+  else if(a==='tstop'){S.timer=null;save();renderTimer();return}
+  else if(a==='tdone'){const T=S.timer;day(T.k,true).steps[T.sec+':'+T.id]=true;S.timer=null;save();toast('✓ Отмечено')}
+  else if(a==='export'){const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download='ielts-tracker-'+TODAY()+'.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),1000);return}
+  else if(a==='reset'){if(confirm('Точно удалить все данные? Это нельзя отменить.')){S={start:TODAY(),days:{},open:{},timer:null};save()}}
+  else return;
+  render();
+});
+function setField(path,val,el){
+  if(path==='start'){if(val){S.start=val;save()}return}
+  const [sec,f]=path.split('.');const d=day(cur,true);
+  if(el.type==='number')val=val===''?null:+val;
+  d[sec][f]=val===''?undefined:val;save();
+}
+document.addEventListener('input',e=>{const f=e.target.dataset.f;if(f&&e.target.tagName!=='SELECT')setField(f,e.target.value,e.target)});
+document.addEventListener('change',e=>{
+  if(e.target.id==='imp'){const file=e.target.files[0];if(!file)return;file.text().then(t=>{try{const s=JSON.parse(t);if(!s.days)throw 0;S=s;save();toast('Данные загружены');render()}catch(x){alert('Неверный файл')}});return}
+  const f=e.target.dataset.f;if(!f)return;setField(f,e.target.value,e.target);
+  if(e.target.tagName==='SELECT'||e.target.type==='number'||f==='start')render();
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(tab==='today'&&cur<TODAY()&&!S.days[cur])cur=TODAY();renderTimer()}});
+
+render();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
