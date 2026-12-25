@@ -534,6 +534,15 @@ document.addEventListener('click',e=>{
   else return;
   render();
 });
+function importFile(file){
+  file.text().then(t=>{
+    let s;try{s=normalize(JSON.parse(t))}catch(x){}
+    if(!s){alert('Неверный файл: это не резервная копия IELTS Трекера');return}
+    const n=Object.keys(s.days).length;
+    if(Object.keys(S.days).length&&!confirm('Заменить текущие данные данными из файла ('+n+' дн.)? Текущие данные будут потеряны.'))return;
+    clearInterval(tick);S=s;save();toast('Данные загружены: '+n+' дн.');render();renderTimer();
+  }).catch(()=>alert('Не удалось прочитать файл'));
+}
 function setField(path,val,el){
   if(path==='start'){if(val){S.start=val;save()}return}
   const [sec,f]=path.split('.');const d=day(cur,true);
@@ -559,7 +568,7 @@ function numLimits(path,d){
 }
 document.addEventListener('input',e=>{const f=e.target.dataset.f;if(f&&e.target.tagName!=='SELECT')setField(f,e.target.value,e.target)});
 document.addEventListener('change',e=>{
-  if(e.target.id==='imp'){const file=e.target.files[0];if(!file)return;file.text().then(t=>{try{const s=normalize(JSON.parse(t));if(!s)throw 0;S=s;save();toast('Данные загружены');render()}catch(x){alert('Неверный файл')}});return}
+  if(e.target.id==='imp'){const inp=e.target,file=inp.files[0];inp.value='';if(!file)return;importFile(file);return}
   const f=e.target.dataset.f;if(!f)return;setField(f,e.target.value,e.target);
   if(e.target.tagName==='SELECT'||e.target.type==='number'||f==='start')render();
 });
