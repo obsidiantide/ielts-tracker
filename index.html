@@ -175,12 +175,41 @@ const TOTAL_MIN=170;
 
 /* ===================== ХРАНИЛИЩЕ ===================== */
 const KEY='ielts-tracker-v1';
+const DATE_RE=/^\d{4}-\d{2}-\d{2}$/;
+const isObj=v=>v!=null&&typeof v==='object'&&!Array.isArray(v);
 let S=load();
 function load(){
-  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.days)return s}catch(e){}
+  try{const s=normalize(JSON.parse(localStorage.getItem(KEY)));if(s)return s}catch(e){}
   return {start:dkey(new Date()),days:{},open:{},timer:null};
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+/* Приводит сохранённые/импортированные данные к ожидаемой форме; null — если это не наш файл */
+function normalize(s){
+  if(!isObj(s)||!isObj(s.days))return null;
+  const days={};
+  for(const [k,d] of Object.entries(s.days)){
+    if(!DATE_RE.test(k)||!isObj(d))continue;
+    const o={steps:{}};
+    if(isObj(d.steps))for(const [sk,v] of Object.entries(d.steps))if(v===true)o.steps[sk]=true;
+    for(const sec of ['listening','reading','writing','speaking']){
+      const x=isObj(d[sec])?{...d[sec]}:{};
+      if(sec!=='writing')x.err=isObj(x.err)?x.err:{};
+      o[sec]=x;
+    }
+    if(o.reading.total==null)o.reading.total=13;
+    days[k]=o;
+  }
+  return {
+    start:typeof s.start==='string'&&DATE_RE.test(s.start)?s.start:dkey(new Date()),
+    days,
+    open:isObj(s.open)?s.open:{},
+    timer:isObj(s.timer)&&s.timer.sec&&s.timer.k&&typeof s.timer.end==='number'?s.timer:null
+  };
+}
+let saveWarned=false;
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(S));saveWarned=false}
+  catch(e){if(!saveWarned){saveWarned=true;toast('⚠ Не удалось сохранить — скачай резервную копию в настройках')}}
+}
 
 /* ===================== ДАТЫ ===================== */
 function dkey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -289,15 +318,15 @@ function fields(sec,k,d){
   if(sec==='reading'){
     const pr=rProj(o);
     h+=`<div class="field"><label>Passage</label>${testSel(sec,o,true)}</div>
-    <div class="field"><label>Результат</label><div class="row"><input type="number" inputmode="numeric" min="0" data-f="reading.score" value="${o.score??''}" placeholder="0"> <span>из</span>
-    <input type="number" inputmode="numeric" min="1" data-f="reading.total" value="${o.total??13}">
+    <div class="field"><label>Результат</label><div class="row"><input type="number" inputmode="numeric" min="0" max="${o.total??13}" data-f="reading.score" value="${o.score??''}" placeholder="0"> <span>из</span>
+    <input type="number" inputmode="numeric" min="1" max="40" data-f="reading.total" value="${o.total??13}">
     ${pr!=null?`<span class="band ${pr>=32?'good':pr>=29?'mid':'low'}">≈ ${pr}/40</span>`:''}</div></div>
     <div class="field"><label>Где ошибся</label>${chips(sec,SECTIONS.reading.errors,o)}</div>`;
   }
   if(sec==='writing'){
     const t=wTask(k),min=t===2?250:150,w=+o.words||0;
     h+=`<div class="field"><label>Тема</label><input type="text" data-f="writing.topic" value="${esc(o.topic)}" placeholder="${t===2?'Например: Remote work…':'Например: Bar chart — energy use'}"></div>
-    <div class="field"><label>Слов / самооценка</label><div class="row"><input type="number" inputmode="numeric" data-f="writing.words" value="${o.words??''}" placeholder="0">
+    <div class="field"><label>Слов / самооценка</label><div class="row"><input type="number" inputmode="numeric" min="0" data-f="writing.words" value="${o.words??''}" placeholder="0">
     ${w?`<span class="band ${w>=min?'good':'low'}">${w>=min?'✓':'мало'} (мин. ${min})</span>`:''}
     <select data-f="writing.band"><option value="">Band</option>${[5,5.5,6,6.5,7,7.5,8,8.5,9].map(x=>`<option ${+o.band===x?'selected':''} value="${x}">${x.toFixed(1)}</option>`).join('')}</select></div></div>`;
   }
@@ -484,7 +513,8 @@ function alarm(){
 }
 
 /* ===================== СОБЫТИЯ ===================== */
-function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1600)}
+let toastT=null;
+function toast(t,ms){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),ms||(t.startsWith('⚠')?4000:1600))}
 document.addEventListener('click',e=>{
   const tb=e.target.closest('[data-tab]');if(tb){tab=tb.dataset.tab;if(tab==='today'&&cur!==TODAY()){} render();scrollTo(0,0);return}
   const el=e.target.closest('[data-a]');if(!el)return;
@@ -509,15 +539,41 @@ document.addEventListener('click',e=>{
   else return;
   render();
 });
+function importFile(file){
+  file.text().then(t=>{
+    let s;try{s=normalize(JSON.parse(t))}catch(x){}
+    if(!s){alert('Неверный файл: это не резервная копия IELTS Трекера');return}
+    const n=Object.keys(s.days).length;
+    if(Object.keys(S.days).length&&!confirm('Заменить текущие данные данными из файла ('+n+' дн.)? Текущие данные будут потеряны.'))return;
+    clearInterval(tick);S=s;save();toast('Данные загружены: '+n+' дн.');render();renderTimer();
+  }).catch(()=>alert('Не удалось прочитать файл'));
+}
 function setField(path,val,el){
   if(path==='start'){if(val){S.start=val;save()}return}
   const [sec,f]=path.split('.');const d=day(cur,true);
-  if(el.type==='number')val=val===''?null:+val;
-  d[sec][f]=val===''?undefined:val;save();
+  if(el.type==='number'){
+    if(val===''||!isFinite(+val))val=null;
+    else{
+      const lim=numLimits(path,d);let n=Math.round(+val);
+      if(n<lim.min)n=lim.min;if(lim.max!=null&&n>lim.max)n=lim.max;
+      if(String(n)!==el.value)el.value=n;
+      val=n;
+    }
+  }
+  d[sec][f]=val===''?undefined:val;
+  if(path==='reading.total'&&val!=null&&d.reading.score>val)d.reading.score=val;
+  save();
+}
+function numLimits(path,d){
+  if(path==='listening.score')return {min:0,max:40};
+  if(path==='reading.score')return {min:0,max:+d.reading.total||40};
+  if(path==='reading.total')return {min:1,max:40};
+  if(path==='writing.words')return {min:0,max:2000};
+  return {min:0,max:null};
 }
 document.addEventListener('input',e=>{const f=e.target.dataset.f;if(f&&e.target.tagName!=='SELECT')setField(f,e.target.value,e.target)});
 document.addEventListener('change',e=>{
-  if(e.target.id==='imp'){const file=e.target.files[0];if(!file)return;file.text().then(t=>{try{const s=JSON.parse(t);if(!s.days)throw 0;S=s;save();toast('Данные загружены');render()}catch(x){alert('Неверный файл')}});return}
+  if(e.target.id==='imp'){const inp=e.target,file=inp.files[0];inp.value='';if(!file)return;importFile(file);return}
   const f=e.target.dataset.f;if(!f)return;setField(f,e.target.value,e.target);
   if(e.target.tagName==='SELECT'||e.target.type==='number'||f==='start')render();
 });
