@@ -175,10 +175,35 @@ const TOTAL_MIN=170;
 
 /* ===================== ХРАНИЛИЩЕ ===================== */
 const KEY='ielts-tracker-v1';
+const DATE_RE=/^\d{4}-\d{2}-\d{2}$/;
+const isObj=v=>v!=null&&typeof v==='object'&&!Array.isArray(v);
 let S=load();
 function load(){
-  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.days)return s}catch(e){}
+  try{const s=normalize(JSON.parse(localStorage.getItem(KEY)));if(s)return s}catch(e){}
   return {start:dkey(new Date()),days:{},open:{},timer:null};
+}
+/* Приводит сохранённые/импортированные данные к ожидаемой форме; null — если это не наш файл */
+function normalize(s){
+  if(!isObj(s)||!isObj(s.days))return null;
+  const days={};
+  for(const [k,d] of Object.entries(s.days)){
+    if(!DATE_RE.test(k)||!isObj(d))continue;
+    const o={steps:{}};
+    if(isObj(d.steps))for(const [sk,v] of Object.entries(d.steps))if(v===true)o.steps[sk]=true;
+    for(const sec of ['listening','reading','writing','speaking']){
+      const x=isObj(d[sec])?{...d[sec]}:{};
+      if(sec!=='writing')x.err=isObj(x.err)?x.err:{};
+      o[sec]=x;
+    }
+    if(o.reading.total==null)o.reading.total=13;
+    days[k]=o;
+  }
+  return {
+    start:typeof s.start==='string'&&DATE_RE.test(s.start)?s.start:dkey(new Date()),
+    days,
+    open:isObj(s.open)?s.open:{},
+    timer:isObj(s.timer)&&s.timer.sec&&s.timer.k&&typeof s.timer.end==='number'?s.timer:null
+  };
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
@@ -534,7 +559,7 @@ function numLimits(path,d){
 }
 document.addEventListener('input',e=>{const f=e.target.dataset.f;if(f&&e.target.tagName!=='SELECT')setField(f,e.target.value,e.target)});
 document.addEventListener('change',e=>{
-  if(e.target.id==='imp'){const file=e.target.files[0];if(!file)return;file.text().then(t=>{try{const s=JSON.parse(t);if(!s.days)throw 0;S=s;save();toast('Данные загружены');render()}catch(x){alert('Неверный файл')}});return}
+  if(e.target.id==='imp'){const file=e.target.files[0];if(!file)return;file.text().then(t=>{try{const s=normalize(JSON.parse(t));if(!s)throw 0;S=s;save();toast('Данные загружены');render()}catch(x){alert('Неверный файл')}});return}
   const f=e.target.dataset.f;if(!f)return;setField(f,e.target.value,e.target);
   if(e.target.tagName==='SELECT'||e.target.type==='number'||f==='start')render();
 });
