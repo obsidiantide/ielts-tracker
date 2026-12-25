@@ -205,7 +205,11 @@ function normalize(s){
     timer:isObj(s.timer)&&s.timer.sec&&s.timer.k&&typeof s.timer.end==='number'?s.timer:null
   };
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let saveWarned=false;
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(S));saveWarned=false}
+  catch(e){if(!saveWarned){saveWarned=true;toast('⚠ Не удалось сохранить — скачай резервную копию в настройках')}}
+}
 
 /* ===================== ДАТЫ ===================== */
 function dkey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -509,7 +513,8 @@ function alarm(){
 }
 
 /* ===================== СОБЫТИЯ ===================== */
-function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1600)}
+let toastT=null;
+function toast(t,ms){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),ms||(t.startsWith('⚠')?4000:1600))}
 document.addEventListener('click',e=>{
   const tb=e.target.closest('[data-tab]');if(tb){tab=tb.dataset.tab;if(tab==='today'&&cur!==TODAY()){} render();scrollTo(0,0);return}
   const el=e.target.closest('[data-a]');if(!el)return;
